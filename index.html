@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f1efe9">
+<title>ClearFrame: video quality enhancer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" id="ati">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ClearFrame"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{--bg:#f1efe9;--card:#fff;--ink:#16181c;--mute:#6b7078;--ac:#2a4fd6;--ln:#d9d6cc}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(14px,env(safe-area-inset-top)) 14px max(28px,env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto;display:grid;gap:14px}
+h1{font:700 28px/1.1 Georgia,"Times New Roman",serif;margin:6px 0 0}
+.sub{margin:0;color:var(--mute);font-size:14px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;display:grid;gap:12px}
+.btn{appearance:none;border:0;background:var(--ac);color:#fff;font:600 16px system-ui;padding:14px;border-radius:10px;text-align:center;cursor:pointer;display:block;text-decoration:none}
+.btn.alt{background:#e7e5dd;color:var(--ink)}.btn:disabled{opacity:.45}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9db2ff;outline-offset:2px}
+.stage{position:relative;background:#000;border-radius:10px;overflow:hidden}
+canvas{display:block;width:100%;height:auto;max-height:55vh;object-fit:contain;margin:0 auto}
+.lbl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--ac)}
+select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--ln);font:16px system-ui;background:#fff}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{border:1px solid var(--ln);border-radius:10px;padding:10px;cursor:pointer;display:grid;gap:2px;font-weight:600}
+.seg label small{font-weight:400;color:var(--mute)}
+.seg input{position:absolute;opacity:0}
+.seg input:checked+span{color:var(--ac)}
+.seg label:has(input:checked){border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+.row{display:grid;grid-template-columns:92px 1fr 64px;gap:8px;align-items:center;font-size:14px}
+.bar{height:8px;background:#ebe9e1;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);width:0;transition:width .3s}
+.plan{font-size:14px;margin:0}
+.prog{height:10px;background:#ebe9e1;border-radius:5px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--ac)}
+video#out{width:100%;border-radius:10px;background:#000;max-height:60vh}
+.err{color:#b3261e;font-size:14px;margin:0}
+#v{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.02;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.hd{display:flex;gap:12px;align-items:center}.lg{width:52px;height:52px;flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{border:1px solid var(--ln);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 13px;font:600 14px system-ui;cursor:pointer}
+.chips button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.lnk{background:none;border:0;color:var(--ac);font:600 13px system-ui;cursor:pointer;padding:0}
+details{border:1px solid var(--ln);border-radius:10px;padding:10px 12px}summary{font-weight:600;cursor:pointer}
+.sls{display:grid;gap:10px;margin-top:10px}.sl{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:14px}.sl input{grid-column:1/-1}.sl output{color:var(--mute)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;font-size:13px;color:var(--mute)}.grid2 label{display:grid;gap:4px}
+input[type=number]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--ln);font:16px system-ui;background:var(--card);color:var(--ink)}
+.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+select{color:var(--ink);background:var(--card)}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--card:#1d2026;--ink:#ecebe6;--mute:#9aa0a8;--ln:#2d3139;--ac:#4d6fff}.btn.alt{background:#2a2e36;color:var(--ink)}.bar,.prog{background:#2a2e36}}
+</style></head><body><main>
+<header class="hd"><svg class="lg" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#2a4fd6"/><rect x="96" y="150" width="320" height="212" rx="26" fill="#fff"/><g fill="#9aa3b5"><rect x="124" y="180" width="14" height="14"/><rect x="170" y="214" width="14" height="14"/><rect x="132" y="262" width="14" height="14"/><rect x="198" y="296" width="14" height="14"/><rect x="226" y="190" width="14" height="14"/><rect x="152" y="324" width="14" height="14"/><rect x="214" y="250" width="14" height="14"/></g><rect x="252" y="150" width="8" height="212" fill="#2a4fd6"/><path d="M322 218v76l62-38z" fill="#2a4fd6"/></svg><div><h1>ClearFrame</h1><p class="sub">Turns blurry, grainy or dull videos into clean, sharp, natural-looking ones. Runs on your phone; nothing is uploaded.</p></div></header>
+
+<section class="card">
+<label class="btn" for="f">Choose a video (up to 1 minute)</label>
+<input id="f" type="file" accept="video/*" hidden>
+<p class="err" id="err" hidden></p>
+</section>
+
+<section class="card" id="work" hidden>
+<div class="stage"><canvas id="cv"></canvas></div>
+<div><div class="lbl"><span>Original</span><span>Restored</span></div>
+<input id="sp" type="range" min="0" max="100" value="50" aria-label="Compare original and restored"></div>
+<div id="info" class="lbl"></div>
+</section>
+
+<section class="card" id="an" hidden>
+<div id="rows" style="display:grid;gap:8px"></div>
+<p class="plan" id="plan"></p>
+</section>
+
+<section class="card" id="opt" hidden>
+<div><div class="lbl"><span>Style</span><button class="lnk" id="rst" type="button">Reset to Auto</button></div>
+<div class="chips" id="chips"><button type="button" data-p="auto" class="on">Auto</button><button type="button" data-p="clean">Clean &amp; smooth</button><button type="button" data-p="sharp">Sharp detail</button><button type="button" data-p="low">Low-light fix</button><button type="button" data-p="vivid">Vivid</button></div></div>
+<div class="seg">
+<label><input type="radio" name="m" value="quick"><span>Quick Enhance</span><small>Lighter, fastest</small></label>
+<label><input type="radio" name="m" value="natural" checked><span>Natural</span><small>Best quality, adds temporal cleanup</small></label>
+</div>
+<details open><summary>Fine-tune</summary><div class="sls"><div class="sl"><label for="s_den">Denoise</label><output id="o_den">0</output><input id="s_den" type="range" min="0" max="100" value="0"></div><div class="sl"><label for="s_deb">Remove compression blocks</label><output id="o_deb">0</output><input id="s_deb" type="range" min="0" max="100" value="0"></div><div class="sl"><label for="s_shp">Sharpness</label><output id="o_shp">0</output><input id="s_shp" type="range" min="0" max="100" value="0"></div><div class="sl"><label for="s_tmp">Temporal smoothing (Natural mode)</label><output id="o_tmp">0</output><input id="s_tmp" type="range" min="0" max="100" value="0"></div><div class="sl"><label for="s_exp">Brightness</label><output id="o_exp">0</output><input id="s_exp" type="range" min="-50" max="50" value="0"></div><div class="sl"><label for="s_con">Contrast</label><output id="o_con">0</output><input id="s_con" type="range" min="-50" max="50" value="0"></div><div class="sl"><label for="s_shd">Shadow recovery</label><output id="o_shd">0</output><input id="s_shd" type="range" min="0" max="100" value="0"></div><div class="sl"><label for="s_hil">Highlight control</label><output id="o_hil">0</output><input id="s_hil" type="range" min="0" max="100" value="0"></div><div class="sl"><label for="s_col">Color richness</label><output id="o_col">0</output><input id="s_col" type="range" min="-50" max="50" value="0"></div></div></details>
+<details><summary>Output</summary>
+<div class="grid2"><label>Size<select id="sc"><option value="same">Original size</option><option value="x2">Upscale 2× (max 4K)</option><option value="u4k">Upscale to 4K</option><option value="fit1080">Fit within 1080p</option><option value="fit720">Fit within 720p (small file)</option></select></label>
+<label>File quality<select id="bq"><option value=".08">Standard</option><option value=".12" selected>High</option><option value=".2">Maximum</option></select></label></div>
+<div class="grid2"><label>Clip start (s)<input id="ts" type="number" min="0" step="0.1" value="0"></label><label>Clip length (s, max 60)<input id="tl" type="number" min="0.5" max="60" step="0.1" value="60"></label></div>
+<label class="chk"><input type="checkbox" id="ka" checked> Keep original audio</label></details>
+<button class="btn" id="go">Enhance and save</button>
+<div id="pg" hidden><div class="prog"><i id="pb"></i></div><p class="sub" id="pt"></p><p class="sub">Keep this screen on and the tab open while it runs. Processing takes about as long as the clip itself.</p></div>
+</section>
+
+<section class="card" id="res" hidden>
+<video id="out" controls playsinline></video>
+<a class="btn" id="dl">Download</a>
+<button class="btn alt" id="shr" hidden>Share / save to Photos</button>
+</section>
+<section class="card" id="ins"><button class="btn alt" id="inb" hidden>Install as an app</button><p class="sub" id="int"></p></section>
+</main>
+<video id="v" playsinline muted preload="auto"></video>
+<script>
+const $=s=>document.querySelector(s),v=$('#v'),cv=$('#cv');
+const MAXS=60;
+let gl,progs={},tx={},fbs=[],cur=0,hasPrev=0,level=2,pr=null,exporting=false,sw=0,sh=0,W=0,H=0,url=null,aud=null,outUrl=null,fpsHint=30;
+const err=m=>{const e=$('#err');e.hidden=!m;e.textContent=m||''};
+const VS=`#version 300 es
+out vec2 u;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);u=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
+const FS1=`#version 300 es
+precision highp float;in vec2 u;out vec4 o;
+uniform sampler2D V,Pv;uniform vec2 T,S;uniform float den,deb,tmp,hp,lv,nz;
+void main(){
+ vec3 c=texture(V,u).rgb;
+ vec2 f=mod(floor(u*S),8.);
+ float e=(f.x<1.||f.x>6.||f.y<1.||f.y>6.)?1.:0.;
+ float a=clamp(den+deb*e,0.,1.);vec3 r=c;
+ if(a>.01&&lv>.5){
+  float sg=clamp(max(1.8*nz,e*(.03+.06*deb)),.018,.14);float R=lv>1.5?2.:1.;vec3 acc=c;float ws=1.;
+  for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){
+   if(i==0&&j==0)continue;if(abs(float(i))>R||abs(float(j))>R)continue;
+   vec3 s=texture(V,u+vec2(i,j)*T).rgb;vec3 d=s-c;
+   float w=exp(-dot(d,d)/(2.*sg*sg)-float(i*i+j*j)/5.);acc+=s*w;ws+=w;}
+  r=mix(c,acc/ws,min(.9,a*1.3));}
+ if(hp>.5&&lv>1.5&&tmp>0.){
+  vec3 p=texture(Pv,u).rgb;vec3 d=r-p;float g=.03+.07*den;
+  r=mix(r,p,tmp*exp(-dot(d,d)/(2.*g*g)));}
+ o=vec4(r,1.);}`;
+const FS2=`#version 300 es
+precision highp float;in vec2 u;out vec4 o;
+uniform sampler2D F,R;uniform vec2 O;uniform float sharp,gain,sh,hi,vib,sp,con;
+const vec3 W=vec3(.2126,.7152,.0722);
+vec3 tone(vec3 c){c*=gain;c=clamp((c-.5)*con+.5,0.,1.);float l=dot(c,W);c+=sh*.09*(1.-smoothstep(0.,.45,l));c-=hi*.07*smoothstep(.8,1.,l)*c;
+ l=dot(c,W);float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));float s=(mx-mn)/(mx+.01);
+ return clamp(mix(vec3(l),c,1.+vib*(1.-s)),0.,1.);}
+void main(){
+ vec2 t=1./O;vec3 c=texture(F,u).rgb;
+ vec3 a=texture(F,u+vec2(t.x,0.)).rgb,b=texture(F,u-vec2(t.x,0.)).rgb,d=texture(F,u+vec2(0.,t.y)).rgb,e=texture(F,u-vec2(0.,t.y)).rgb;
+ if(sharp>.001){
+  vec3 mn=min(min(min(a,b),min(d,e)),c),mx=max(max(max(a,b),max(d,e)),c);
+  vec3 w=sqrt(clamp(min(mn,1.-mx)/max(mx,.001),0.,1.))*(-1./mix(8.,5.,clamp(sharp,0.,1.)));
+  c=(c+(a+b+d+e)*w)/(1.+4.*w);}
+ c=tone(c);
+ if(u.x<sp)c=texture(R,u).rgb;
+ if(sp>0.&&abs(u.x-sp)<1.2*t.x)c=vec3(1.);
+ o=vec4(c,1.);}`;
+function sh_(t,s){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));return h}
+function prog(fs){const p=gl.createProgram();gl.attachShader(p,sh_(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh_(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));p.l={};return p}
+function use(p,o){gl.useProgram(p);for(const k in o){const l=p.l[k]??(p.l[k]=gl.getUniformLocation(p,k));const x=o[k];if(Array.isArray(x))gl.uniform2f(l,x[0],x[1]);else if(k==='V'||k==='Pv'||k==='F'||k==='R')gl.uniform1i(l,x);else gl.uniform1f(l,x)}}
+function mkTex(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const [k,x] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,x);if(w)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);return t}
+function initGL(){
+ gl=cv.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false});
+ if(!gl)throw new Error('This browser has no WebGL2. Try a recent Chrome, Edge, Firefox or Safari 15+.');
+ progs.a=prog(FS1);progs.b=prog(FS2);gl.bindVertexArray(gl.createVertexArray());
+}
+function setSize(){
+ sw=v.videoWidth;sh=v.videoHeight;const m=Math.max(sw,sh),mode=$('#sc').value;
+ let k=1;if(mode==='x2')k=Math.max(1,Math.min(2,3840/m));if(mode==='u4k')k=Math.max(1,3840/m);if(mode==='fit1080')k=Math.min(1,1920/m);if(mode==='fit720')k=Math.min(1,1280/m);
+ W=2*Math.round(sw*k/2);H=2*Math.round(sh*k/2);cv.width=W;cv.height=H;
+ if(tx.v)[tx.v,...tx.f].forEach(t=>gl.deleteTexture(t));fbs.forEach(f=>gl.deleteFramebuffer(f));
+ tx.v=mkTex();tx.f=[mkTex(sw,sh),mkTex(sw,sh)];fbs=tx.f.map(t=>{const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return f});
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);hasPrev=0;
+}
+function uni(){
+ const g=i=>+$('#s_'+i).value,nat=document.querySelector('[name=m]:checked').value==='natural',den=g('den')/100;
+ return{nz:Math.min(.08,Math.max(pr.m.noise/255,den*.035)),den,deb:g('deb')/100,tmp:nat?g('tmp')/100*.65:0,sharp:g('shp')/100,
+  gain:1+g('exp')/100*.9,con:1+g('con')/100,sh:g('shd')/100,hi:g('hil')/100,vib:g('col')/100*.8,lv:nat?Math.min(2,level):Math.min(1,level)};
+}
+function draw(sp){
+ const q=uni();
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx.v);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,v);
+ gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tx.f[1-cur]);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fbs[cur]);gl.viewport(0,0,sw,sh);
+ use(progs.a,{V:0,Pv:1,T:[1/sw,1/sh],S:[sw,sh],den:q.den,deb:q.deb,tmp:q.tmp,hp:hasPrev,lv:q.lv,nz:q.nz});gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx.f[cur]);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,tx.v);
+ use(progs.b,{F:0,R:1,O:[W,H],sharp:q.sharp,gain:q.gain,con:q.con,sh:q.sh,hi:q.hi,vib:q.vib,sp});gl.drawArrays(gl.TRIANGLES,0,3);
+ cur=1-cur;hasPrev=1;
+}
+/* ---------- quality analysis ---------- */
+function seek(el,t){return new Promise(r=>{const d=()=>{el.removeEventListener('seeked',d);r()};el.addEventListener('seeked',d);el.currentTime=t;setTimeout(d,1500)})}
+function pct(h,p,sc){let n=0,t=0;for(const x of h)t+=x;for(let i=0;i<h.length;i++){n+=h[i];if(n>=p*t)return i/sc}return 0}
+function measure(d,n){
+ const Y=new Float32Array(n*n),hl=new Uint32Array(256);let sat=0;
+ for(let i=0;i<n*n;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],y=.2126*r+.7152*g+.0722*b;Y[i]=y;hl[y|0]++;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);sat+=(mx-mn)/(mx+1)}
+ const hn=new Uint32Array(600),hg=new Uint32Array(512);let bs=0,bc=0,os=0,oc=0;
+ for(let y=1;y<n-1;y++)for(let x=1;x<n-1;x++){const i=y*n+x;
+  const c=Y[i-n-1]-2*Y[i-n]+Y[i-n+1]-2*Y[i-1]+4*Y[i]-2*Y[i+1]+Y[i+n-1]-2*Y[i+n]+Y[i+n+1];
+  hn[Math.min(599,Math.abs(c)*2|0)]++;
+  hg[Math.min(511,(Math.abs(Y[i+1]-Y[i-1])+Math.abs(Y[i+n]-Y[i-n]))|0)]++;
+  const dd=Math.abs(Y[i]-Y[i-1]);if(x%8===0){bs+=dd;bc++}else{os+=dd;oc++}}
+ let mean=0;for(let i=0;i<256;i++)mean+=i*hl[i];mean/=n*n;
+ return{noise:pct(hn,.5,2)/4.047,grad:pct(hg,.95,1)/2,blk:Math.max(0,(bs/bc)/(os/oc+1e-6)-1),mean,p2:pct(hl,.02,1),p98:pct(hl,.98,1),sat:sat/(n*n)};
+}
+async function analyzeOn(el){
+ const vw=el.videoWidth,vh=el.videoHeight,n=Math.min(512,vw&~7,vh&~7),x0=((vw-n)>>1)&~7,y0=((vh-n)>>1)&~7;
+ const c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d',{willReadFrequently:true});const acc={};let k=0,nmax=0;
+ for(const f of [.1,.3,.5,.7,.9]){await seek(el,Math.min(el.duration*f,el.duration-.1));x.drawImage(el,x0,y0,n,n,0,0,n,n);
+  const m=measure(x.getImageData(0,0,n,n).data,n);for(const a in m)acc[a]=(acc[a]||0)+m[a];nmax=Math.max(nmax,m.noise);k++}
+ for(const a in acc)acc[a]/=k;acc.noise=(acc.noise+nmax)/2;return acc;
+}
+const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+function planFrom(m){
+ const den=cl((m.noise-1.3)/6),deb=cl((m.blk-.05)/.22),blur=cl(1-(m.grad-2.2*m.noise)/42);
+ return{m,den,deb,blur,
+  sharp:cl(blur*.9+.08),tmp:.3+.35*den,
+  gain:m.mean<85?Math.min(1.45,1+(95-m.mean)/95*.9):1,sh:cl((85-m.mean)/60),hi:m.p98>242?.7:0,vib:m.sat<.22?cl((.22-m.sat)/.22)*.3:0};
+}
+function showPlan(p){
+ const lv=x=>x<.25?'Low':x<.6?'Moderate':'High',rows=[['Noise',p.den],['Compression',p.deb],['Blur',p.blur],['Exposure',Math.max(p.sh,p.hi)],['Color',cl(p.vib/.3)]];
+ $('#rows').innerHTML=rows.map(([n,x])=>`<div class="row"><span>${n}</span><div class="bar"><i style="width:${Math.round(x*100)}%"></i></div><span>${lv(x)}</span></div>`).join('');
+ const fx=[];if(p.den>.15)fx.push('denoise');if(p.deb>.15)fx.push('remove block artifacts');if(p.sharp>.3)fx.push('restore sharpness');if(p.sh>.2||p.gain>1.05)fx.push('lift shadows');if(p.hi>0)fx.push('tame highlights');if(p.vib>.05)fx.push('natural color');
+ $('#plan').textContent=fx.length?'Plan: '+fx.join(', ')+'. Everything else is left alone.':'This video already looks clean. Only a very light touch is applied.';
+}
+/* ---------- load ---------- */
+$('#f').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;err('');
+ try{
+  if(!gl)initGL();if(!window.MediaRecorder)throw new Error('This browser cannot record video. Use a recent Chrome, Edge, Firefox or Safari 14.3+.');
+  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);v.loop=false;v.src=url;
+  await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no(new Error('This video format cannot be opened by the browser.'))});
+  if(v.duration>MAXS+1)err(`Video is ${Math.round(v.duration)} s. Each export is limited to ${MAXS} s; pick the part with Clip start and length.`);
+  setSize();['#work','#an','#opt'].forEach(s=>$(s).hidden=false);$('#ts').value=0;$('#tl').value=Math.min(MAXS,Math.floor(v.duration*10)/10);$('#res').hidden=true;
+  $('#info').textContent=`${sw}×${sh} · ${Math.min(v.duration,MAXS).toFixed(1)} s`;$('#rows').innerHTML='<span class="sub">Analyzing…</span>';$('#plan').textContent='';
+  v.pause();pr=planFrom(await analyzeOn(v));showPlan(pr);applyPreset('auto');
+  await seek(v,0);v.loop=true;v.muted=true;v.play().catch(()=>{});
+ }catch(x){err(x.message)}
+};
+$('#sc').onchange=()=>{if(sw&&!exporting)setSize()};
+const SL=['den','deb','shp','tmp','exp','con','shd','hil','col'];
+const autoVals=()=>({den:pr.den*100,deb:pr.deb*100,shp:pr.sharp*100,tmp:pr.tmp/.65*100,exp:(pr.gain-1)/.9*100,con:0,shd:pr.sh*100,hil:pr.hi*100,col:pr.vib/.8*100});
+const PRE={auto:a=>a,clean:a=>({...a,den:Math.max(a.den,65),deb:Math.max(a.deb,55),shp:Math.max(a.shp*.6,25),tmp:85}),
+ sharp:a=>({...a,den:a.den*.6,shp:Math.max(a.shp,80),tmp:40,con:10}),low:a=>({...a,exp:Math.max(a.exp,28),shd:Math.max(a.shd,80),den:Math.max(a.den,60),col:Math.max(a.col,10),tmp:75}),
+ vivid:a=>({...a,col:Math.max(a.col,32),con:12,shp:Math.max(a.shp,55)})};
+const mark=k=>document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.p===k));
+function applyPreset(k){const p=PRE[k](autoVals());for(const i of SL){const e=$('#s_'+i);e.value=Math.round(cl(p[i],+e.min,+e.max));$('#o_'+i).textContent=e.value}mark(k)}
+SL.forEach(i=>$('#s_'+i).addEventListener('input',e=>{$('#o_'+i).textContent=e.target.value;if(e.isTrusted)mark('custom')}));
+document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>pr&&applyPreset(b.dataset.p));$('#rst').onclick=()=>pr&&applyPreset('auto');
+function appleIcon(){const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#2a4fd6';x.fillRect(0,0,180,180);x.fillStyle='#fff';x.fillRect(34,53,112,74);x.fillStyle='#9aa3b5';for(let i=0;i<22;i++)x.fillRect(40+(i*37%48),59+(i*23%58),3,3);x.fillStyle='#2a4fd6';x.fillRect(89,53,2,74);x.beginPath();x.moveTo(114,78);x.lineTo(114,102);x.lineTo(134,90);x.fill();return c.toDataURL('image/png')}
+$('#ati').href=appleIcon();
+v.addEventListener('seeked',()=>{if(!exporting)hasPrev=0});
+(function loop(){if(gl&&pr&&!exporting&&v.readyState>=2){try{draw($('#sp').value/100)}catch(x){err(x.message)}}requestAnimationFrame(loop)})();
+/* ---------- export ---------- */
+function hasVideo(b){return new Promise(r=>{const e=document.createElement('video'),u=URL.createObjectURL(b);const f=o=>{URL.revokeObjectURL(u);r(o)};e.muted=true;e.onloadedmetadata=()=>f(e.videoWidth>0);e.onerror=()=>f(false);setTimeout(()=>f(false),8000);e.src=u})}
+async function rec1(mt){
+  const keep=$('#ka').checked,ts=cl(+$('#ts').value||0,0,Math.max(0,v.duration-.5)),end=Math.min(v.duration,ts+cl(+$('#tl').value||MAXS,.5,MAXS));
+  await aud.ac.resume();v.loop=false;v.muted=!keep;v.pause();await seek(v,ts);hasPrev=0;level=sw*sh>6e6?1:2;
+  const stream=cv.captureStream();if(keep)aud.dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const rec=new MediaRecorder(stream,{mimeType:mt,videoBitsPerSecond:Math.round(cl(W*H*30*(+$('#bq').value),4e6,6e7)),audioBitsPerSecond:128000});
+  const ch=[];rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  const t0=performance.now();let n=0,last=0,slow=0,pm=-1,pf=0,fin=false;
+  const done=new Promise(r=>rec.onstop=r);
+  const finish=()=>{if(fin)return;fin=true;v.pause();setTimeout(()=>rec.state!=='inactive'&&rec.stop(),250)};
+  const step=(now,md)=>{
+   if(fin)return;
+   if(md){if(pm>=0&&md.mediaTime>pm&&md.presentedFrames>pf)fpsHint=cl((md.presentedFrames-pf)/(md.mediaTime-pm),10,120);pm=md.mediaTime;pf=md.presentedFrames}
+   const dt=now-last;last=now;if(n>1&&dt>1.5*1000/fpsHint)slow++;else slow=Math.max(0,slow-1);
+   if(slow>=3&&level>0){level--;slow=0}
+   draw(0);n++;
+   const p=cl((v.currentTime-ts)/(end-ts)),el=(performance.now()-t0)/1000;
+   $('#pb').style.width=p*100+'%';$('#pt').textContent=`${Math.round(p*100)}% · ${(n/el).toFixed(1)} fps · about ${Math.max(0,Math.round(el*(1-p)/Math.max(p,.01)))} s left${level<2?' · quality auto-reduced to keep up':''}`;
+   if(v.ended||v.currentTime>=end)finish();else sched();
+  };
+  const sched=()=>v.requestVideoFrameCallback?v.requestVideoFrameCallback(step):requestAnimationFrame(t=>step(t));
+  v.onended=finish;rec.start(1000);await v.play();sched();await done;
+  window.vq.stats={mt,dur:end-ts,frames:n,secs:+((performance.now()-t0)/1000).toFixed(1),level,chunks:ch.length};
+  return new Blob(ch,{type:mt.split(';')[0]});
+}
+$('#go').onclick=async()=>{
+ const btn=$('#go');btn.disabled=true;err('');$('#res').hidden=true;$('#pg').hidden=false;exporting=true;let wl;
+ try{
+  try{wl=await navigator.wakeLock?.request('screen')}catch{}
+  const cands=(MediaRecorder.isTypeSupported('video/webm')?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4;codecs=avc1','video/mp4']:['video/mp4;codecs=avc1','video/mp4']).filter(t=>MediaRecorder.isTypeSupported(t));
+  if(!cands.length)throw new Error('No supported recording format in this browser.');
+  if(!aud){const ac=new (window.AudioContext||window.webkitAudioContext)();aud={ac,dest:ac.createMediaStreamDestination()};ac.createMediaElementSource(v).connect(aud.dest)}
+  let blob=null,mt;
+  for(mt of cands){blob=await rec1(mt);if(blob.size>1000&&await hasVideo(blob))break;blob=null;$('#pt').textContent='That format failed, retrying with another…'}
+  if(!blob)throw new Error('Recording failed in this browser. Try Quick Enhance, a smaller output size, or another browser.');
+  if(outUrl)URL.revokeObjectURL(outUrl);outUrl=URL.createObjectURL(blob);
+  const ext=mt.includes('mp4')?'mp4':'webm',name='clearframe-enhanced.'+ext;
+  $('#out').src=outUrl;$('#dl').href=outUrl;$('#dl').download=name;$('#res').hidden=false;
+  const file=new File([blob],name,{type:blob.type});
+  $('#shr').hidden=!(navigator.canShare&&navigator.canShare({files:[file]}));$('#shr').onclick=()=>navigator.share({files:[file]}).catch(()=>{});
+  const st=window.vq.stats,want=st.dur*fpsHint,lost=st.frames<want*.9;
+  $('#pt').textContent=`Done: ${(blob.size/1048576).toFixed(1)} MB ${ext.toUpperCase()}, ${W}×${H}.`+(lost?` This device processed ${st.frames} of about ${Math.round(want)} frames, so the result is choppy. Try Quick Enhance, Same size, or a lower-resolution clip.`:'');
+ }catch(x){err(x.message)}
+ finally{exporting=false;btn.disabled=false;try{wl?.release()}catch{}v.muted=true;v.loop=true;seek(v,0).then(()=>v.play().catch(()=>{}))}
+};
+window.vq={analyzeOn,planFrom};
+/* ---------- install as app (PWA) ---------- */
+let ip=null;const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),stand=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;$('#inb').hidden=false});
+$('#inb').onclick=async()=>{if(ip){ip.prompt();await ip.userChoice;ip=null;$('#inb').hidden=true}};
+$('#int').textContent=stand?'Running as an installed app. Works offline.':ios?'To install: tap Share, then "Add to Home Screen".':'To install: use the browser menu and choose "Install app" or "Add to Home screen".';
+if('serviceWorker'in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
